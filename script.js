@@ -376,14 +376,14 @@ function initScrollVelocity() {
 
 initScrollVelocity();
 
-// Pixel Transition Trait Cards
+// Pixel Transition Trait Cards (auto-animating + click to toggle)
 function initPixelCards() {
-  const cards = document.querySelectorAll(".pixel-card");
+  const cards = Array.from(document.querySelectorAll(".pixel-card"));
   if (!cards.length) return;
 
-  cards.forEach((card) => {
+  const toggles = cards.map((card) => {
     const overlay = card.querySelector(".pixel-overlay");
-    if (!overlay) return;
+    if (!overlay) return () => {};
 
     const total = 32; // 8x4 grid
     const cells = [];
@@ -395,7 +395,7 @@ function initPixelCards() {
     }
 
     let animating = false;
-    card.addEventListener("click", () => {
+    function trigger() {
       if (animating) return;
       animating = true;
 
@@ -418,8 +418,38 @@ function initPixelCards() {
       setTimeout(() => {
         animating = false;
       }, 620);
-    });
+    }
+
+    card.addEventListener("click", trigger);
+    return trigger;
   });
+
+  const grid = document.querySelector(".pixel-cards-grid");
+  if (!grid) return;
+
+  let isVisible = false;
+  let hasPlayedInitial = false;
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      isVisible = entries.some((e) => e.isIntersecting);
+      if (isVisible && !hasPlayedInitial) {
+        hasPlayedInitial = true;
+        toggles.forEach((fn, idx) => {
+          setTimeout(fn, 250 + idx * 450);
+        });
+      }
+    },
+    { threshold: 0.25 }
+  );
+  io.observe(grid);
+
+  setInterval(() => {
+    if (!isVisible || grid.matches(":hover")) return;
+    toggles.forEach((fn, idx) => {
+      setTimeout(fn, idx * 350);
+    });
+  }, 5200);
 }
 
 initPixelCards();
